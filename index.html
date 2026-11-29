@@ -224,6 +224,89 @@
       color: #991b1b;
       border: 1px solid #fca5a5;
     }
+  /* সার্চেবল ড্রপডাউন স্টাইল */
+    .search-select {
+      position: relative;
+      width: 100%;
+    }
+    .search-select-display {
+      width: 100%;
+      padding: 10px 34px 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      background-color: #fff;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+    .search-select-display.placeholder {
+      color: #64748b;
+    }
+    .search-select-display::after {
+      content: "▼";
+      font-size: 11px;
+      color: #475569;
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .search-select.open .search-select-display {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+    }
+    .search-select-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border: 1.5px solid var(--primary);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      z-index: 999;
+      overflow: hidden;
+    }
+    .search-select.open .search-select-dropdown {
+      display: block;
+    }
+    .search-select-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: none !important;
+      border-bottom: 1.5px solid #e2e8f0 !important;
+      border-radius: 0 !important;
+      font-size: 14px;
+      background: #f0fdfa;
+      box-shadow: none !important;
+    }
+    .search-select-list {
+      max-height: 210px;
+      overflow-y: auto;
+    }
+    .search-select-item {
+      padding: 9px 12px;
+      cursor: pointer;
+      font-size: 15px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .search-select-item:hover, .search-select-item.selected {
+      background-color: #ccfbf1;
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+    .search-select-empty {
+      padding: 10px 12px;
+      color: #64748b;
+      font-size: 14px;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -274,21 +357,31 @@
       </div>
     </div>
 
-    <!-- বর্তমান ঠিকানা -->
+   <!-- বর্তমান ঠিকানা -->
     <div class="section-box">
       <div class="section-title">বর্তমান ঠিকানা</div>
       <div class="row">
         <div class="col form-group">
-          <label for="presentDistrict">জেলা <span class="required">*</span></label>
-          <select id="presentDistrict" required>
-            <option value="">-- জেলা নির্বাচন করুন --</option>
-          </select>
+          <label>জেলা <span class="required">*</span></label>
+          <div class="search-select" id="presentDistrictBox">
+            <input type="hidden" id="presentDistrict">
+            <div class="search-select-display placeholder">-- জেলা নির্বাচন করুন --</div>
+            <div class="search-select-dropdown">
+              <input type="text" class="search-select-input" placeholder="🔍 বাংলা বা English-এ লিখুন (যেমন: BAG)...">
+              <div class="search-select-list"></div>
+            </div>
+          </div>
         </div>
         <div class="col form-group">
-          <label for="presentUpazila">উপজেলা / থানা <span class="required">*</span></label>
-          <select id="presentUpazila" required>
-            <option value="">-- আগে জেলা নির্বাচন করুন --</option>
-          </select>
+          <label>উপজেলা / থানা <span class="required">*</span></label>
+          <div class="search-select" id="presentUpazilaBox">
+            <input type="hidden" id="presentUpazila">
+            <div class="search-select-display placeholder">-- আগে জেলা নির্বাচন করুন --</div>
+            <div class="search-select-dropdown">
+              <input type="text" class="search-select-input" placeholder="🔍 উপজেলা খুঁজুন (বাংলা / English)...">
+              <div class="search-select-list"></div>
+            </div>
+          </div>
         </div>
       </div>
       <div class="form-group" style="margin-bottom: 0;">
@@ -307,16 +400,26 @@
       </div>
       <div class="row">
         <div class="col form-group">
-          <label for="permanentDistrict">জেলা <span class="required">*</span></label>
-          <select id="permanentDistrict" required>
-            <option value="">-- জেলা নির্বাচন করুন --</option>
-          </select>
+          <label>জেলা <span class="required">*</span></label>
+          <div class="search-select" id="permanentDistrictBox">
+            <input type="hidden" id="permanentDistrict">
+            <div class="search-select-display placeholder">-- জেলা নির্বাচন করুন --</div>
+            <div class="search-select-dropdown">
+              <input type="text" class="search-select-input" placeholder="🔍 বাংলা বা English-এ লিখুন (যেমন: BAG)...">
+              <div class="search-select-list"></div>
+            </div>
+          </div>
         </div>
         <div class="col form-group">
-          <label for="permanentUpazila">উপজেলা / থানা <span class="required">*</span></label>
-          <select id="permanentUpazila" required>
-            <option value="">-- আগে জেলা নির্বাচন করুন --</option>
-          </select>
+          <label>উপজেলা / থানা <span class="required">*</span></label>
+          <div class="search-select" id="permanentUpazilaBox">
+            <input type="hidden" id="permanentUpazila">
+            <div class="search-select-display placeholder">-- আগে জেলা নির্বাচন করুন --</div>
+            <div class="search-select-dropdown">
+              <input type="text" class="search-select-input" placeholder="🔍 উপজেলা খুঁজুন (বাংলা / English)...">
+              <div class="search-select-list"></div>
+            </div>
+          </div>
         </div>
       </div>
       <div class="form-group" style="margin-bottom: 0;">
