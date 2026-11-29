@@ -550,52 +550,177 @@
     "জামালপুর": ["জামালপুর সদর", "বকশীগঞ্জ", "দেওয়ানগঞ্জ", "ইসলামপুর", "মাদারগঞ্জ", "মেলান্দহ", "সরিষাবাড়ী"],
     "নেত্রকোণা": ["নেত্রকোণা সদর", "আটপাড়া", "বারহাট্টা", "দুর্গাপুর", "খালিয়াজুরী", "কলমাকান্দা", "কেন্দুয়া", "মদন", "মোহনগঞ্জ", "পূর্বধলা"],
     "শেরপুর": ["শেরপুর সদর", "ঝিনাইগাতী", "নকলা", "নালিতাবাড়ী", "শ্রীবরদী"]
+  };// বাংলা শব্দকে ইংরেজি ফোনেটিকে রূপান্তর (যাতে সব জেলা ও উপজেলা English-এ সার্চ করা যায়)
+  const bnToEnMap = {
+    'অ':'o','আ':'a','ই':'i','ঈ':'i','উ':'u','ঊ':'u','ঋ':'ri','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou',
+    'া':'a','ি':'i','ী':'i','ু':'u','ূ':'u','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou','্':'',
+    'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'n',
+    'ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n',
+    'প':'p','ফ':'f','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ল':'l','শ':'sh','ষ':'sh',
+    'স':'s','হ':'h','ড়':'r','ঢ়':'rh','য়':'y','ৎ':'t','ং':'ng','ঃ':'h','ঁ':''
   };
 
-  const presentDistrictEl = document.getElementById("presentDistrict");
-  const presentUpazilaEl = document.getElementById("presentUpazila");
-  const permanentDistrictEl = document.getElementById("permanentDistrict");
-  const permanentUpazilaEl = document.getElementById("permanentUpazila");
+  // প্রচলিত ইংরেজি বানানের ভিন্নতা (যেমন: Chittagong/Chattogram, Comilla/Cumilla, Jessore/Jashore)
+  const customAliases = {
+    "চট্টগ্রাম": "chittagong chattogram ctg",
+    "কুমিল্লা": "comilla cumilla",
+    "যশোর": "jessore jashore",
+    "বরিশাল": "barisal barishal",
+    "বগুড়া": "bogra bogura",
+    "সিলেট": "sylhet",
+    "কক্সবাজার": "coxs bazar coxsbazar",
+    "ময়মনসিংহ": "mymensingh",
+    "চাঁপাইনবাবগঞ্জ": "chapainawabganj chapai nawabganj",
+    "ব্রাহ্মণবাড়িয়া": "brahmanbaria bbaria",
+    "কিশোরগঞ্জ": "kishoreganj kishorganj",
+    "নারায়ণগঞ্জ": "narayanganj"
+  };
 
-  const districts = Object.keys(bdLocations);
-  districts.forEach(dist => {
-    presentDistrictEl.add(new Option(dist, dist));
-    permanentDistrictEl.add(new Option(dist, dist));
-  });
-
-  function populateUpazilas(districtSelect, upazilaSelect, selectedUpazila = "") {
-    const dist = districtSelect.value;
-    upazilaSelect.innerHTML = '<option value="">-- উপজেলা নির্বাচন করুন --</option>';
-    if (dist && bdLocations[dist]) {
-      bdLocations[dist].forEach(upz => {
-        const opt = new Option(upz, upz);
-        if (upz === selectedUpazila) opt.selected = true;
-        upazilaSelect.add(opt);
-      });
+  function getSearchKey(bnText) {
+    let phonetic = "";
+    for (let ch of bnText) {
+      phonetic += bnToEnMap[ch] !== undefined ? bnToEnMap[ch] : ch;
     }
+    const extra = customAliases[bnText] || "";
+    return (bnText + " " + phonetic + " " + extra).toLowerCase();
   }
 
-  presentDistrictEl.addEventListener("change", () => populateUpazilas(presentDistrictEl, presentUpazilaEl));
-  permanentDistrictEl.addEventListener("change", () => populateUpazilas(permanentDistrictEl, permanentUpazilaEl));
+  function normalizeQuery(q) {
+    return q.trim().toLowerCase()
+      .replace(/ph/g, "f")
+      .replace(/bh/g, "v")
+      .replace(/z/g, "j")
+      .replace(/oo/g, "u")
+      .replace(/ee/g, "i");
+  }
 
+  // সার্চেবল ড্রপডাউন কন্ট্রোলার তৈরি
+  function createSearchSelect(boxId, placeholderText, onChangeCallback) {
+    const box = document.getElementById(boxId);
+    const hiddenInput = box.querySelector("input[type='hidden']");
+    const display = box.querySelector(".search-select-display");
+    const searchInput = box.querySelector(".search-select-input");
+    const listEl = box.querySelector(".search-select-list");
+    let items = [];
+
+    function renderList(filter = "") {
+      listEl.innerHTML = "";
+      const normFilter = normalizeQuery(filter);
+      const rawFilter = filter.trim().toLowerCase();
+
+      const filtered = items.filter(item => {
+        if (!rawFilter) return true;
+        const key = getSearchKey(item);
+        const normKey = normalizeQuery(key);
+        return key.includes(rawFilter) || normKey.includes(normFilter);
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="search-select-empty">কোনো ফলাফল পাওয়া যায়নি</div>';
+        return;
+      }
+
+      filtered.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "search-select-item" + (hiddenInput.value === item ? " selected" : "");
+        div.textContent = item;
+        div.addEventListener("click", () => {
+          setValue(item);
+          box.classList.remove("open");
+          if (onChangeCallback) onChangeCallback(item);
+        });
+        listEl.appendChild(div);
+      });
+    }
+
+    function setValue(val) {
+      hiddenInput.value = val || "";
+      if (val) {
+        display.textContent = val;
+        display.classList.remove("placeholder");
+      } else {
+        display.textContent = placeholderText;
+        display.classList.add("placeholder");
+      }
+    }
+
+    function setOptions(newItems, defaultPlaceholder) {
+      items = newItems || [];
+      if (defaultPlaceholder) placeholderText = defaultPlaceholder;
+      setValue("");
+      renderList("");
+    }
+
+    display.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isOpen = box.classList.contains("open");
+      document.querySelectorAll(".search-select.open").forEach(el => el.classList.remove("open"));
+      if (!isOpen) {
+        box.classList.add("open");
+        searchInput.value = "";
+        renderList("");
+        setTimeout(() => searchInput.focus(), 50);
+      }
+    });
+
+    searchInput.addEventListener("click", (e) => e.stopPropagation());
+    searchInput.addEventListener("input", () => renderList(searchInput.value));
+
+    return {
+      getValue: () => hiddenInput.value,
+      setValue,
+      setOptions
+    };
+  }
+
+  // বাইরে ক্লিক করলে ড্রপডাউন বন্ধ হওয়া
+  document.addEventListener("click", () => {
+    document.querySelectorAll(".search-select.open").forEach(el => el.classList.remove("open"));
+  });
+
+  // ৪টি ড্রপডাউন ইনিশিয়ালাইজ করা
+  const presentUpazilaDD = createSearchSelect("presentUpazilaBox", "-- আগে জেলা নির্বাচন করুন --");
+  const presentDistrictDD = createSearchSelect("presentDistrictBox", "-- জেলা নির্বাচন করুন --", (dist) => {
+    presentUpazilaDD.setOptions(bdLocations[dist] || [], "-- উপজেলা নির্বাচন করুন --");
+  });
+
+  const permanentUpazilaDD = createSearchSelect("permanentUpazilaBox", "-- আগে জেলা নির্বাচন করুন --");
+  const permanentDistrictDD = createSearchSelect("permanentDistrictBox", "-- জেলা নির্বাচন করুন --", (dist) => {
+    permanentUpazilaDD.setOptions(bdLocations[dist] || [], "-- উপজেলা নির্বাচন করুন --");
+  });
+
+  // ৬৪ জেলা লোড করা
+  const districts = Object.keys(bdLocations);
+  presentDistrictDD.setOptions(districts, "-- জেলা নির্বাচন করুন --");
+  permanentDistrictDD.setOptions(districts, "-- জেলা নির্বাচন করুন --");
+
+  // বর্তমান ঠিকানার অনুরূপ চেকবক্স লজিক
   const sameAddressCheckbox = document.getElementById("sameAddress");
   sameAddressCheckbox.addEventListener("change", function() {
     if (this.checked) {
-      permanentDistrictEl.value = presentDistrictEl.value;
-      populateUpazilas(permanentDistrictEl, permanentUpazilaEl, presentUpazilaEl.value);
+      const pDist = presentDistrictDD.getValue();
+      const pUpz = presentUpazilaDD.getValue();
+      permanentDistrictDD.setValue(pDist);
+      permanentUpazilaDD.setOptions(bdLocations[pDist] || [], "-- উপজেলা নির্বাচন করুন --");
+      if (pUpz) permanentUpazilaDD.setValue(pUpz);
       document.getElementById("permanentAddress").value = document.getElementById("presentAddress").value;
     } else {
-      permanentDistrictEl.value = "";
-      permanentUpazilaEl.innerHTML = '<option value="">-- আগে জেলা নির্বাচন করুন --</option>';
+      permanentDistrictDD.setValue("");
+      permanentUpazilaDD.setOptions([], "-- আগে জেলা নির্বাচন করুন --");
       document.getElementById("permanentAddress").value = "";
     }
   });
 
+  // ফর্ম সাবমিট লজিক
   document.getElementById("memberForm").addEventListener("submit", function(e) {
     e.preventDefault();
 
-    if (SCRIPT_URL === "YOUR_GOOGLE_SCRIPT_URL_HERE") {
-      alert("অনুগ্রহ করে কোডের ভেতরে Google Apps Script URL-টি বসান।");
+    if (!presentDistrictDD.getValue() || !presentUpazilaDD.getValue()) {
+      alert("অনুগ্রহ করে বর্তমান ঠিকানার জেলা ও উপজেলা নির্বাচন করুন।");
+      return;
+    }
+    if (!permanentDistrictDD.getValue() || !permanentUpazilaDD.getValue()) {
+      alert("অনুগ্রহ করে স্থায়ী ঠিকানার জেলা ও উপজেলা নির্বাচন করুন।");
       return;
     }
 
@@ -611,11 +736,11 @@
       name: document.getElementById("name").value.trim(),
       profession: document.getElementById("profession").value,
       designation: document.getElementById("designation").value.trim(),
-      presentDistrict: presentDistrictEl.value,
-      presentUpazila: presentUpazilaEl.value,
+      presentDistrict: presentDistrictDD.getValue(),
+      presentUpazila: presentUpazilaDD.getValue(),
       presentAddress: document.getElementById("presentAddress").value.trim(),
-      permanentDistrict: permanentDistrictEl.value,
-      permanentUpazila: permanentUpazilaEl.value,
+      permanentDistrict: permanentDistrictDD.getValue(),
+      permanentUpazila: permanentUpazilaDD.getValue(),
       permanentAddress: document.getElementById("permanentAddress").value.trim(),
       mobile: document.getElementById("mobile").value.trim(),
       amount: document.getElementById("amount").value
@@ -634,8 +759,10 @@
       statusMsg.innerText = "আলহামদুলিল্লাহ! সদস্যের তথ্য সফলভাবে Google Sheets-এ সংরক্ষিত হয়েছে।";
       statusMsg.style.display = "block";
       document.getElementById("memberForm").reset();
-      presentUpazilaEl.innerHTML = '<option value="">-- আগে জেলা নির্বাচন করুন --</option>';
-      permanentUpazilaEl.innerHTML = '<option value="">-- আগে জেলা নির্বাচন করুন --</option>';
+      presentDistrictDD.setValue("");
+      presentUpazilaDD.setOptions([], "-- আগে জেলা নির্বাচন করুন --");
+      permanentDistrictDD.setValue("");
+      permanentUpazilaDD.setOptions([], "-- আগে জেলা নির্বাচন করুন --");
     })
     .catch(err => {
       statusMsg.className = "error";
