@@ -1,4 +1,4 @@
-const CACHE_NAME = "basana-madrasa-v1";
+const CACHE_NAME = "masna-madrasa-v1";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
