@@ -3,7 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>মাসনা মাদ্রাসা - আজীবন সদস্য নিবন্ধন</title>
+  <title>বাসনা মাদ্রাসা - আজীবন সদস্য নিবন্ধন</title>
+  
+  <!-- PWA Meta Tags & Manifest -->
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="বাসনা মাদ্রাসা">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icon.png">
+  <link rel="apple-touch-icon" href="./icon.png">
+
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -37,6 +47,37 @@
       border-radius: 14px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
       border-top: 6px solid var(--primary);
+    }
+
+    /* PWA Install Banner */
+    #installBox {
+      display: none;
+      background: #ccfbf1;
+      border: 1px solid #5eead4;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    #installBox span {
+      font-size: 14px;
+      font-weight: 600;
+      color: #115e59;
+    }
+
+    #installBtn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
     }
 
     .header {
@@ -188,8 +229,14 @@
 <body>
 
 <div class="container">
+  <!-- অ্যাপ ইনস্টল বাটন বক্স -->
+  <div id="installBox">
+    <span>ফোনে অ্যাপ হিসেবে ব্যবহার করতে চান?</span>
+    <button type="button" id="installBtn">ইনস্টল করুন</button>
+  </div>
+
   <div class="header">
-    <h1>মাসনা মাদ্রাসা</h1>
+    <h1>বাসনা মাদ্রাসা</h1>
     <p>আজীবন সদস্য নিবন্ধন ফরম</p>
   </div>
 
@@ -296,7 +343,42 @@
 </div>
 
 <script>
-  // এখানে আপনার Google Apps Script Web App URL বসান
+  // ১. Service Worker রেজিস্ট্রেশন
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("./sw.js")
+        .then((reg) => console.log("Service Worker registered:", reg.scope))
+        .catch((err) => console.error("Service Worker failed:", err));
+    });
+  }
+
+  // ২. কাস্টম PWA Install বাটন লজিক
+  let deferredPrompt;
+  const installBox = document.getElementById("installBox");
+  const installBtn = document.getElementById("installBtn");
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBox.style.display = "flex";
+  });
+
+  installBtn.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === "accepted") {
+      installBox.style.display = "none";
+    }
+    deferredPrompt = null;
+  });
+
+  window.addEventListener("appinstalled", () => {
+    installBox.style.display = "none";
+  });
+
+  // ৩. এখানে আপনার Google Apps Script Web App URL বসান
   const SCRIPT_URL = "YOUR_GOOGLE_SCRIPT_URL_HERE";
 
   // বাংলাদেশের ৬৪ জেলা ও উপজেলার তালিকা
@@ -372,14 +454,12 @@
   const permanentDistrictEl = document.getElementById("permanentDistrict");
   const permanentUpazilaEl = document.getElementById("permanentUpazila");
 
-  // জেলা ড্রপডাউন লোড করা (খুলনা ও পার্শ্ববর্তী জেলাগুলো প্রথমে এবং বাকিগুলো বর্ণানুক্রমে)
   const districts = Object.keys(bdLocations);
   districts.forEach(dist => {
     presentDistrictEl.add(new Option(dist, dist));
     permanentDistrictEl.add(new Option(dist, dist));
   });
 
-  // জেলা অনুযায়ী উপজেলা আপডেট ফাংশন
   function populateUpazilas(districtSelect, upazilaSelect, selectedUpazila = "") {
     const dist = districtSelect.value;
     upazilaSelect.innerHTML = '<option value="">-- উপজেলা নির্বাচন করুন --</option>';
@@ -395,7 +475,6 @@
   presentDistrictEl.addEventListener("change", () => populateUpazilas(presentDistrictEl, presentUpazilaEl));
   permanentDistrictEl.addEventListener("change", () => populateUpazilas(permanentDistrictEl, permanentUpazilaEl));
 
-  // বর্তমান ঠিকানার অনুরূপ চেকবক্স লজিক
   const sameAddressCheckbox = document.getElementById("sameAddress");
   sameAddressCheckbox.addEventListener("change", function() {
     if (this.checked) {
@@ -409,7 +488,6 @@
     }
   });
 
-  // ফর্ম সাবমিট ও Google Sheets-এ পাঠানো
   document.getElementById("memberForm").addEventListener("submit", function(e) {
     e.preventDefault();
 
